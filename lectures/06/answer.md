@@ -18,7 +18,24 @@
 
 <!-- 基礎・実装・発展のどれか1つに取り組めば完了です。 -->
 
-- 取り組んだレベル：基礎 / 実装 / 発展
+- 取り組んだレベル：基礎
 - やったこと：
+  - `app/mcp_server.py`のTODOの下に`server.tool()(tools.get_lecture_summary)`を1行書き足し、用語集サーバーから`get_lecture_summary`も公開した。エージェント側（`app/mcp_servers.json`・`app/mcp_agent.py`）は変えていない（[hw_git_status.txt](logs/hw_git_status.txt)）。
+  - 「第2回では何を学びますか？」を、変更前と変更後に3回ずつ`--trace`付きで実行した。期待する答えは、`get_lecture_summary(2)`が返す[data/lectures/02.md](../../data/lectures/02.md)の内容（テーマ「ファインチューニングとLoRA」と、事前学習との違い・向く場面と向かない場面・SFT・PEFTとLoRA・QLoRA・過学習の6点）とした。
+  - 使用モデルは6回とも`gemini-3.5-flash-lite`だった（ログの`[model]`の行で確認）。
 - 結果：
+  - ツールの一覧は7個から8個に増え、`glossary_get_lecture_summary`（引数は整数の`lecture`）が加わった（[hw_tools.txt](logs/hw_tools.txt)）。
+
+  | 条件 | 呼ばれたツール（3回とも同じ） | 回答の内容 | 入力／出力トークン数 | モデル応答回数 |
+  |---|---|---|---|---|
+  | 変更前 | `glossary_search_glossary({'query': '第2回'})` | 用語集から返ったLoRAとQLoRAの定義をもとに、LoRA・QLoRAの説明だけ。事前学習との違い、SFT、過学習などは出なかった | 5,487／134〜147 | 2 |
+  | 変更後 | `glossary_get_lecture_summary({'lecture': 2})` | テーマ「ファインチューニングとLoRA」と、要点の6点をすべて含んだ | 5,942／207〜297 | 2 |
+
+  入力トークン数とモデル応答回数は各条件で3回とも同じだった。出力トークン数は3回の最小値〜最大値を示した。
+
+  - ログは変更前が[hw_before_1.txt](logs/hw_before_1.txt)〜[hw_before_3.txt](logs/hw_before_3.txt)、変更後が[hw_after_1.txt](logs/hw_after_1.txt)〜[hw_after_3.txt](logs/hw_after_3.txt)。`uv run pytest -q`は21件すべて通った（[hw_pytest.txt](logs/hw_pytest.txt)）。
 - 気づき・疑問：
+  - エージェントの指示文には、変更前から「回の内容を聞かれたら get_lecture_summary を使う」と書かれていた。ツールが公開されていないあいだ、モデルは用語集を「第2回」で検索して代わりにし、返った2項目（LoRA・QLoRA）の範囲で答えていた。指示文に書いてあっても、ツールがなければ使えない。
+  - サーバー側に1行足すだけで、エージェントを変えずに新しいツールが使われた。指示文の「get_lecture_summary」と実際のツール名「glossary_get_lecture_summary」は違うが、3回とも正しく呼ばれた。
+  - 変更後は入力トークン数が455増えた（5,487→5,942）。ツール定義の追加や、呼び出すツール・返される内容の変化が影響したと考えられるが、要因ごとの内訳は確認していない。
+  - 限界：質問1つ・各3回・モデル1つでの比較である。演習の設定のまま、fetchとawsのツールも一覧にある状態で実行した。
